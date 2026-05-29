@@ -1,0 +1,642 @@
+#   
+<!DOCTYPE html>  
+<html lang="zh-CN">  
+<head>  
+    <meta charset="UTF-8">  
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">  
+    <title>你收到了一封信</title>  
+    <!-- 引入手写体字体 -->  
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" rel="stylesheet">  
+    <style>  
+        :root {  
+            --bg: #1a120b;  
+            --envelope-body: #fdf8f0;    /* 信封主体：暖白 */  
+            --envelope-border: #b53c3c;  /* 红边框 */  
+            --envelope-flap-color: #c44d4d; /* 封口盖：复古红 */  
+            --seal-color: #8b1a1a;  
+            --seal-dark: #5c0e0e;  
+            --letter-bg: #f7f1e0;        /* 做旧白信纸 */  
+            --text-color: #3e2723;  
+            --hint-color: #d4b896;  
+            --gold: #b8860b;  
+        }  
+  
+        * {  
+            margin: 0;  
+            padding: 0;  
+            box-sizing: border-box;  
+        }  
+  
+        body {  
+            min-height: 100vh;  
+            display: flex;  
+            align-items: center;  
+            justify-content: center;  
+            background-color: var(--bg);  
+            background-image:  
+                radial-gradient(ellipse at 50% 50%, rgba(139, 90, 43, 0.15) 0%, transparent 70%),  
+                radial-gradient(ellipse at 20% 80%, rgba(139, 90, 43, 0.1) 0%, transparent 50%),  
+                radial-gradient(ellipse at 80% 20%, rgba(139, 90, 43, 0.08) 0%, transparent 50%),  
+                url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='[http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='60' height='60' filter='url(%23n)' opacity='0.03](http://www.w3.org/2000/svg'%253E%253Cfilter%20id='n'%253E%253CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.7'%20numOctaves='4'%20stitchTiles='stitch'/%253E%253C/filter%253E%253Crect%20width='60'%20height='60'%20filter='url(%2523n)'%20opacity='0.03)'/%3E%3C/svg%3E");  
+            background-size: auto, auto, auto, 120px 120px;  
+            font-family: 'Ma Shan Zheng', 'KaiTi', 'STKaiti', cursive, serif;  
+            overflow-x: hidden;  
+            user-select: none;  
+            -webkit-tap-highlight-color: transparent;  
+        }  
+  
+        .container {  
+            display: flex;  
+            flex-direction: column;  
+            align-items: center;  
+            gap: 24px;  
+            position: relative;  
+        }  
+  
+        .hint-text {  
+            font-size: clamp(1.1rem, 2.5vw, 1.4rem);  
+            color: var(--hint-color);  
+            letter-spacing: 0.12em;  
+            text-align: center;  
+            transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94);  
+            opacity: 1;  
+            transform: translateY(0);  
+            font-family: 'Ma Shan Zheng', 'KaiTi', cursive;  
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);  
+            pointer-events: none;  
+        }  
+        .hint-text .icon-envelope {  
+            display: inline-block;  
+            font-size: 1.3em;  
+            margin: 0 6px;  
+            animation: hintBounce 2s ease-in-out infinite;  
+            vertical-align: -0.1em;  
+        }  
+        .hint-text.fade-out {  
+            opacity: 0;  
+            transform: translateY(-18px);  
+            pointer-events: none;  
+        }  
+        @keyframes hintBounce {  
+            0%,  
+            100% {  
+                transform: translateY(0);  
+            }  
+            30% {  
+                transform: translateY(-10px);  
+            }  
+            50% {  
+                transform: translateY(0);  
+            }  
+            70% {  
+                transform: translateY(-5px);  
+            }  
+            85% {  
+                transform: translateY(0);  
+            }  
+        }  
+  
+        .scene {  
+            position: relative;  
+            width: clamp(300px, 80vw, 380px);  
+            height: clamp(260px, 60vw, 320px);  
+            perspective: 1200px;  
+            perspective-origin: 50% 30%;  
+        }  
+  
+        /* 信封 */  
+        .envelope-wrapper {  
+            position: absolute;  
+            bottom: 0;  
+            left: 0;  
+            width: 100%;  
+            height: 80%;  
+            transform-style: preserve-3d;  
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.3s;  
+            opacity: 1;  
+            z-index: 10;  
+            pointer-events: auto;  
+        }  
+        .envelope-wrapper.fading {  
+            opacity: 0;  
+            pointer-events: none;  
+            transition: opacity 0.8s ease 0.3s;  
+        }  
+  
+        /* 信封主体——红白配色 */  
+        .envelope-front {  
+            position: absolute;  
+            bottom: 0;  
+            left: 0;  
+            width: 100%;  
+            height: 100%;  
+            background: var(--envelope-body);  
+            border: 3px solid var(--envelope-border);  
+            border-radius: 4px 4px 2px 2px;  
+            box-shadow:  
+                0 8px 32px rgba(0, 0, 0, 0.45),  
+                0 2px 6px rgba(0, 0, 0, 0.3),  
+                inset 0 1px 0 rgba(255, 255, 255, 0.6);  
+            z-index: 3;  
+            overflow: hidden;  
+        }  
+        /* 信封纹理 */  
+        .envelope-front::before {  
+            content: '';  
+            position: absolute;  
+            inset: 0;  
+            background:  
+                repeating-linear-gradient(0deg,  
+                    transparent,  
+                    transparent 3px,  
+                    rgba(180, 60, 60, 0.03) 3px,  
+                    rgba(180, 60, 60, 0.03) 4px),  
+                repeating-linear-gradient(90deg,  
+                    transparent,  
+                    transparent 8px,  
+                    rgba(180, 60, 60, 0.02) 8px,  
+                    rgba(180, 60, 60, 0.02) 9px);  
+            border-radius: inherit;  
+            pointer-events: none;  
+        }  
+  
+        /* 封口盖——红色 */  
+        .envelope-flap {  
+            position: absolute;  
+            top: 0;  
+            left: -3px;  
+            width: calc(100% + 6px);  
+            height: 52%;  
+            background: linear-gradient(170deg,  
+                    #d65b5b 0%, #b53c3c 30%, #9e2f2f 70%, #7a2020 100%);  
+            clip-path: polygon(0 0, 100% 0, 54% 95%, 46% 95%);  
+            z-index: 5;  
+            transform-origin: top center;  
+            transform: rotateX(0deg);  
+            transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);  
+            box-shadow:  
+                0 4px 16px rgba(0, 0, 0, 0.35),  
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);  
+            cursor: pointer;  
+            border-radius: 0 0 2px 2px;  
+        }  
+        .envelope-flap.open {  
+            transform: rotateX(-195deg);  
+            transition: transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);  
+            pointer-events: none;  
+        }  
+  
+        /* 封蜡 */  
+        .seal {  
+            position: absolute;  
+            bottom: 5%;  
+            left: 50%;  
+            transform: translate(-50%, 50%);  
+            width: clamp(28px, 7vw, 36px);  
+            height: clamp(28px, 7vw, 36px);  
+            background: radial-gradient(ellipse at 35% 30%,  
+                    #c0392b 0%, #a51d1d 25%, #8b1a1a 50%, #6b1010 80%, #4a0808 100%);  
+            border-radius: 50%;  
+            z-index: 6;  
+            pointer-events: none;  
+            box-shadow:  
+                0 3px 8px rgba(0, 0, 0, 0.5),  
+                0 1px 2px rgba(0, 0, 0, 0.4),  
+                inset 0 1px 1px rgba(255, 255, 255, 0.3),  
+                inset 0 -2px 3px rgba(0, 0, 0, 0.4);  
+            transition: transform 0.5s ease, opacity 0.4s ease;  
+        }  
+        .seal::after {  
+            content: '';  
+            position: absolute;  
+            top: 22%;  
+            left: 22%;  
+            width: 28%;  
+            height: 18%;  
+            background: rgba(255, 255, 255, 0.35);  
+            border-radius: 50%;  
+            transform: rotate(-25deg);  
+            pointer-events: none;  
+        }  
+        .seal.lifting {  
+            transform: translate(-50%, 50%) scale(0.85);  
+            opacity: 0.7;  
+        }  
+  
+        /* 收信人 */  
+        .envelope-address {  
+            position: absolute;  
+            z-index: 4;  
+            bottom: 30%;  
+            left: 50%;  
+            transform: translateX(-50%);  
+            font-family: 'Ma Shan Zheng', 'KaiTi', cursive;  
+            font-size: clamp(1.3rem, 3vw, 1.6rem);  
+            color: #4a2020;  
+            letter-spacing: 0.15em;  
+            text-align: center;  
+            pointer-events: none;  
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);  
+            white-space: nowrap;  
+        }  
+        .envelope-address .to-label {  
+            font-size: 0.7em;  
+            display: block;  
+            letter-spacing: 0.25em;  
+            color: #7b3f3f;  
+            margin-bottom: 4px;  
+        }  
+  
+        /* 邮票 */  
+        .stamp {  
+            position: absolute;  
+            top: 10%;  
+            right: 8%;  
+            width: clamp(38px, 10vw, 48px);  
+            height: clamp(48px, 13vw, 60px);  
+            background: #ece0d0;  
+            border: 2px dashed #b0957a;  
+            z-index: 4;  
+            pointer-events: none;  
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.4);  
+            display: flex;  
+            align-items: center;  
+            justify-content: center;  
+            font-size: 0.6rem;  
+            color: #5e3e3e;  
+            letter-spacing: 0.1em;  
+            background-image: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.5) 0%, transparent 50%),  
+                linear-gradient(180deg, #e5d0b8 0%, #cdb49b 50%, #dfc9b2 100%);  
+        }  
+        .stamp::after {  
+            content: '✉';  
+            font-size: 1.2em;  
+            opacity: 0.7;  
+            position: absolute;  
+            bottom: 6px;  
+            right: 8px;  
+            color: #b53c3c;  
+        }  
+  
+        /* ===== 信纸（独立于信封） ===== */  
+        .letter-folded {  
+            position: absolute;  
+            bottom: 5%;  
+            left: 5%;  
+            width: 90%;  
+            height: 55%;  
+            background: var(--letter-bg);  
+            z-index: 5;  
+            /* 初始时在信封后面，不可见 */  
+            opacity: 0;  
+            pointer-events: none;  
+            border-radius: 2px;  
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(0, 0, 0, 0.04);  
+            transition: opacity 0.5s ease, transform 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94),  
+                max-height 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94),  
+                width 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94),  
+                left 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94),  
+                bottom 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94);  
+            cursor: pointer;  
+            overflow: hidden;  
+            display: flex;  
+            align-items: flex-start;  
+            padding: 10px 12px;  
+            max-height: 55%;  
+            /* 信纸折叠线 */  
+            position: relative;  
+        }  
+        /* 折叠线 */  
+        .letter-folded::before {  
+            content: '';  
+            position: absolute;  
+            top: 33%;  
+            left: 4%;  
+            width: 92%;  
+            height: 1px;  
+            background: rgba(0, 0, 0, 0.12);  
+            pointer-events: none;  
+            z-index: 1;  
+            transition: top 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94);  
+        }  
+        .letter-folded::after {  
+            content: '';  
+            position: absolute;  
+            top: 66%;  
+            left: 4%;  
+            width: 92%;  
+            height: 1px;  
+            background: rgba(0, 0, 0, 0.08);  
+            pointer-events: none;  
+            z-index: 1;  
+            transition: top 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94);  
+        }  
+        /* 滑出状态 */  
+        .letter-folded.visible {  
+            opacity: 1;  
+            pointer-events: auto;  
+            z-index: 15;  
+        }  
+        .letter-folded.slid-out {  
+            transform: translateY(-62%);  
+            box-shadow: 0 10px 36px rgba(0, 0, 0, 0.5), 0 3px 10px rgba(0, 0, 0, 0.35);  
+            transition: transform 0.75s cubic-bezier(0.22, 0.61, 0.36, 1),  
+                opacity 0.5s ease,  
+                box-shadow 0.6s ease;  
+        }  
+        /* 展开状态 */  
+        .letter-folded.expanded {  
+            position: fixed;  
+            top: 50%;  
+            left: 50%;  
+            transform: translate(-50%, -50%);  
+            width: clamp(310px, 85vw, 440px);  
+            max-height: 82vh;  
+            height: auto;  
+            bottom: auto;  
+            z-index: 20;  
+            padding: 28px 24px;  
+            border-radius: 3px;  
+            cursor: default;  
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6), 0 4px 14px rgba(0, 0, 0, 0.4);  
+            overflow-y: auto;  
+            transition: all 0.75s cubic-bezier(0.22, 0.61, 0.36, 1);  
+            background: var(--letter-bg);  
+            background-image: repeating-linear-gradient(0deg,  
+                    transparent,  
+                    transparent 28px,  
+                    rgba(180, 160, 140, 0.13) 28px,  
+                    rgba(180, 160, 140, 0.13) 29px);  
+        }  
+        .letter-folded.expanded::before,  
+        .letter-folded.expanded::after {  
+            opacity: 0;  
+        }  
+        .letter-folded.expanded .letter-red-line {  
+            opacity: 1;  
+        }  
+  
+        /* 信纸内容区域 */  
+        .letter-inner {  
+            position: relative;  
+            z-index: 0;  
+            width: 100%;  
+            color: var(--text-color);  
+            font-size: clamp(0.9rem, 2vw, 1rem);  
+            line-height: 1.9;  
+            letter-spacing: 0.02em;  
+            font-family: 'Ma Shan Zheng', 'KaiTi', 'STKaiti', cursive;  
+            overflow: hidden;  
+            text-overflow: ellipsis;  
+            display: -webkit-box;  
+            -webkit-line-clamp: 4;  
+            -webkit-box-orient: vertical;  
+            transition: all 0.7s ease;  
+        }  
+        .letter-folded.expanded .letter-inner {  
+            -webkit-line-clamp: unset;  
+            display: block;  
+            overflow: visible;  
+        }  
+        .letter-inner p {  
+            margin-bottom: 0.6em;  
+            text-indent: 2em;  
+            opacity: 0.9;  
+        }  
+        .letter-inner .signature {  
+            text-align: right;  
+            margin-top: 1.2em;  
+            text-indent: 0;  
+            font-style: italic;  
+            opacity: 0.8;  
+            letter-spacing: 0.08em;  
+        }  
+  
+        /* 信纸左侧红线 */  
+        .letter-red-line {  
+            position: absolute;  
+            left: 16px;  
+            top: 22px;  
+            bottom: 22px;  
+            width: 1.5px;  
+            background: rgba(180, 60, 50, 0.4);  
+            pointer-events: none;  
+            z-index: 1;  
+            opacity: 0;  
+            transition: opacity 0.5s ease;  
+            border-radius: 1px;  
+        }  
+  
+        /* 遮罩 */  
+        .overlay {  
+            position: fixed;  
+            inset: 0;  
+            background: rgba(0, 0, 0, 0.55);  
+            z-index: 18;  
+            opacity: 0;  
+            pointer-events: none;  
+            transition: opacity 0.6s ease;  
+        }  
+        .overlay.active {  
+            opacity: 1;  
+            pointer-events: auto;  
+        }  
+  
+        /* 关闭按钮 */  
+        .close-btn {  
+            position: fixed;  
+            top: 20px;  
+            right: 24px;  
+            z-index: 22;  
+            width: 40px;  
+            height: 40px;  
+            border-radius: 50%;  
+            background: rgba(255, 255, 255, 0.15);  
+            border: 1px solid rgba(255, 255, 255, 0.4);  
+            color: #fff;  
+            font-size: 1.2rem;  
+            cursor: pointer;  
+            display: flex;  
+            align-items: center;  
+            justify-content: center;  
+            opacity: 0;  
+            pointer-events: none;  
+            transition: opacity 0.5s ease, background 0.3s;  
+            backdrop-filter: blur(4px);  
+            -webkit-backdrop-filter: blur(4px);  
+        }  
+        .close-btn.visible {  
+            opacity: 1;  
+            pointer-events: auto;  
+        }  
+  
+        @media (max-width: 480px) {  
+            .scene {  
+                width: 88vw;  
+                height: 52vw;  
+            }  
+            .letter-folded.expanded {  
+                width: 92vw;  
+                max-height: 78vh;  
+                padding: 20px 16px;  
+            }  
+            .letter-folded.expanded .letter-inner {  
+                font-size: 0.85rem;  
+            }  
+            .close-btn {  
+                top: 12px;  
+                right: 12px;  
+                width: 34px;  
+                height: 34px;  
+            }  
+        }  
+    </style>  
+</head>  
+<body>  
+    <div class="container" id="mainContainer">  
+        <div class="hint-text" id="hintText">  
+            <span class="icon-envelope">✉️</span> 你收到了一封信 <span class="icon-envelope">✉️</span>  
+        </div>  
+  
+        <div class="scene" id="scene">  
+            <!-- 信封 -->  
+            <div class="envelope-wrapper" id="envelopeWrapper">  
+                <div class="envelope-front">  
+                    <div class="envelope-address">  
+                        <span class="to-label">致</span>  
+                        李佳祎  
+                    </div>  
+                    <div class="stamp">POST</div>  
+                </div>  
+                <div class="envelope-flap" id="envelopeFlap"></div>  
+                <div class="seal" id="seal"></div>  
+            </div>  
+  
+            <!-- 信纸（独立于信封） -->  
+            <div class="letter-folded" id="letterFolded">  
+                <div class="letter-red-line"></div>  
+                <div class="letter-inner" id="letterInner">  
+                    <p>To 李佳祎：</p>  
+                    <p>一直想着说在你离校前想要给你留下点什么东西作纪念，现在是5.29凌晨一点，这会你应该已经睡着了。（ps.并没有，快两点了还在跟我分享视频号呢）</p>  
+                    <p>猛然提笔不知道写点什么，从对你的第一印象开始讲起吧～记得那会儿还没开学，我们就已经变成网友了，老乡+爱唱歌+喜欢周杰伦这几个buff叠在一起我就知道这俩人臭味相投。开学之后好像一直也没有什么机会和你有过深度的相处，感谢大一下学期换寝室的那个契机，其实我超级期待和你组成新的宿舍，还好后面也顺利实现啦，我们的故事也就此展开。翻看聊天记录发现刚搬进一个宿舍的时候这俩人实在生疏啊，发语音都还得夹着讲，称呼对方也还都是“佳祎”or“泊元”，生怕有点不礼貌👀。后来我们一起在宿舍唱歌，一起化妆，一起在学校里游荡听歌拍照，一起熬到半夜做小组作业，一起睡到下午然后拉开床帘相视一笑，秋招阶段互相鼓励，一起讨论各自的情感以及各种想不明白的问题.......回想起来大学里好多美好的瞬间都与你有关😋。可能我们的关系就在这一件件小事里逐渐升温，可能就是从你开始喊我大名那一刻感受到变化的吧～</p>  
+                    <p>说真的，大学阶段我并没有结交特别好的朋友，但你绝对算一位，而且是像礼物一样的存在。虽然你年龄要比我小很多，看起来也小小一只，但不得不承认很多时候是我依赖你更多一点点，我总发自内心地觉得你有超凡的共情能力和感知力，你会关心地铁站里不知道方向的老人，你永远也不会让别人的话掉在地上，在集体里你会去照顾那个可能被冷落的人，会察觉到身边朋友情绪的异样并给予关心。现在我也学会了你常说的“我明白你的意思”，在你的影响下我也慢慢改变自己，很多时候我觉得在认识你之后我变得更感性了——大学阶段我很难把自己完全打开，常常会把自己放在一个旁观者的角度去看待问题，很多时候也是一个倾听者，但在你身边，我非常愿意和你倾诉我的感受和故事，真的很感谢你每次都轻轻接住了我的所有情绪，让我在这个焦虑迷茫的阶段能够找到一个“安全出口”。❤️</p>  
+                    <p>越和你相处越觉得你是一个宝藏，漂亮、阳光、上进、有审美、热爱生活的女孩，有非常强的主体性，对自己的方方面面都很有规划，你总是能把生活过的有声有色。我真的在你身上看到太多太多闪光点了（昨天我们一起吃饭，欣然提到这个点我真的非常认同），比如和你分享蛋糕你会把用过的勺子擦干净再还给我；你会记得我喜欢吃乌梅小番茄然后买回来一起吃；你会以开玩笑的方式讲出可能在别人看来比较尴尬的点，既能活跃气氛也不会给别人带来困扰；你特别会表达爱意，有自己爱人的方式；很多人一起出行你会观察到大家的小情绪；每次你出去旅游回来都会想着给我们带点好吃的好玩的；每次在倾听完别人后，你都会先肯定一下对方或者站在对方的角度考虑问题，然后再以一种很平和友善的方式表达你的观点；还有对待未来生活的积极态度等等等等........真的，任何和你相处过的人都会奋不顾身爱上你🥹但说真的，作为你的朋友有时候会为你感到委屈，比如你上次提到你和你的发小在重庆玩，能感觉到你的这种体贴和温暖会给自己带来负担，太在意别人的感受反而可能会被别人伤害，还是希望我们佳祎能够在友谊里也保持自己的主体性，一切以自己的感受为中心，不迁就、不迎合，把我们的真心留给值得的人～</p>  
+                    <p>这个时候耳机里循环播放到《几分之几》，“谢谢你成为我的几分之几”，这句话我一直想对你说。我会观察到我的一些小习惯里有你的影子，现在我会记住别人的喜好；出门回来会下意识想着给朋友或者家人带点好吃的好玩的；从你身上学到了很多表达爱的方式；也会允许自己有情绪波动的时候，变得更加感性...... 这句话很矫情但我还是想说，“被你改变的那部分我，代替你永远地和我站在一起”，谢谢你成为了我的几分知己。</p>  
+                    <p>一封信好像很难表达出来我的感受，词不达意但我的记忆里永远为你保留一块地方，such as 这个场景：李佳祎推开寝室门大喊一声“丁泊元儿！我跟你说xxx！！”即使毕业了我们也不要断联好吗！都市丽人组还要互相鼓励、互相吐槽好吗！🫶</p>  
+                    <p>看到这封信的时候你应该已经在前往深圳的路上了，看你挑房子、畅想自己未来小家的时候我真的特别为你开心，人生的下一个更美好的阶段正式开启！希望你如愿找到称心如意的房子，在新的城市一切顺利、平平安安、早日拥有dream car 实现百万目标！💰</p>  
+                    <p class="signature">miss you<br>丁泊元 bobo<br>2026.5.30</p>  
+                </div>  
+            </div>  
+        </div>  
+    </div>  
+  
+    <div class="overlay" id="overlay"></div>  
+    <button class="close-btn" id="closeBtn" title="收起信纸">✕</button>  
+  
+    <script>  
+        (function() {  
+            const hintText = document.getElementById('hintText');  
+            const envelopeWrapper = document.getElementById('envelopeWrapper');  
+            const envelopeFlap = document.getElementById('envelopeFlap');  
+            const seal = document.getElementById('seal');  
+            const letterFolded = document.getElementById('letterFolded');  
+            const overlay = document.getElementById('overlay');  
+            const closeBtn = document.getElementById('closeBtn');  
+  
+            let state = 'initial'; // initial | flap-opening | letter-sliding | folded-visible | expanded  
+            let isAnimating = false;  
+  
+            // 点击封口盖  
+            envelopeFlap.addEventListener('click', function(e) {  
+                if (isAnimating) return;  
+                if (state !== 'initial') return;  
+                isAnimating = true;  
+                state = 'flap-opening';  
+  
+                // 隐藏提示文字  
+                hintText.classList.add('fade-out');  
+  
+                // 封口盖打开  
+                envelopeFlap.classList.add('open');  
+                seal.classList.add('lifting');  
+  
+                // 信纸出现并滑出  
+                setTimeout(() => {  
+                    state = 'letter-sliding';  
+                    letterFolded.classList.add('visible');   // 先可见  
+                    // 强制重绘，然后添加滑出动画  
+                    void letterFolded.offsetWidth;  
+                    letterFolded.classList.add('slid-out');  
+  
+                    // 信封渐隐  
+                    setTimeout(() => {  
+                        envelopeWrapper.classList.add('fading');  
+                        state = 'folded-visible';  
+                        isAnimating = false;  
+                    }, 400);  
+                }, 350);  
+            });  
+  
+            // 点击折叠信纸 → 展开  
+            letterFolded.addEventListener('click', function(e) {  
+                if (isAnimating) return;  
+                if (state === 'flap-opening' || state === 'letter-sliding') return;  
+                if (state === 'expanded') return;  
+                if (state !== 'folded-visible') return;  
+  
+                isAnimating = true;  
+                state = 'expanded';  
+  
+                overlay.classList.add('active');  
+                closeBtn.classList.add('visible');  
+                letterFolded.classList.add('expanded');  
+  
+                setTimeout(() => {  
+                    letterFolded.scrollTop = 0;  
+                    isAnimating = false;  
+                }, 400);  
+            });  
+  
+            function closeLetter() {  
+                if (isAnimating) return;  
+                if (state !== 'expanded') return;  
+                isAnimating = true;  
+  
+                letterFolded.classList.remove('expanded');  
+                overlay.classList.remove('active');  
+                closeBtn.classList.remove('visible');  
+  
+                setTimeout(() => {  
+                    state = 'folded-visible';  
+                    isAnimating = false;  
+                    letterFolded.scrollTop = 0;  
+                }, 500);  
+            }  
+  
+            overlay.addEventListener('click', closeLetter);  
+            closeBtn.addEventListener('click', closeLetter);  
+            document.addEventListener('keydown', function(e) {  
+                if (e.key === 'Escape' && state === 'expanded') closeLetter();  
+            });  
+  
+            // 点击外部关闭（展开状态）  
+            document.addEventListener('click', function(e) {  
+                if (state === 'expanded' && !isAnimating) {  
+                    if (!letterFolded.contains(e.target) && !closeBtn.contains(e.target)) {  
+                        closeLetter();  
+                    }  
+                }  
+            });  
+  
+            // 初始微动效  
+            setTimeout(() => {  
+                envelopeFlap.animate([  
+                    { transform: 'rotateX(0deg)' },  
+                    { transform: 'rotateX(-3deg)' },  
+                    { transform: 'rotateX(0deg)' }  
+                ], { duration: 900, easing: 'ease-in-out', delay: 600 });  
+            }, 200);  
+        })();  
+    </script>  
+</body>  
+</html>  
